@@ -97,7 +97,8 @@ class Section_Manager {
         $('#disclaimer_heading').html(_data.name);
         $('#disclaimer_text').html(_data.disclaimer);
 
-        if(typeof($.cookie("disclaimer_"+_id)) =='undefined'){
+        // skip the welcome dialog when arriving on a person's URL, so it doesn't cover them
+        if(typeof($.cookie("disclaimer_"+_id)) =='undefined' && !person_slug_from_path()){
             $('#disclaimer').modal('show');
         }else{
             $("#disclaimer_dont_show_again_checkbox" ).prop("checked", true );
@@ -105,9 +106,9 @@ class Section_Manager {
          $("#disclaimer_dont_show_again").html(LANG.DISCLAIMER.DONT_SHOW_AGAIN)
         $("#disclaimer_dont_show_again_checkbox").on("click", function(){
            if($("#disclaimer_dont_show_again_checkbox").is(':checked')){
-            $.cookie("disclaimer_"+_id,'hide')
+            $.cookie("disclaimer_"+_id,'hide', { path: site_base() })
            }else{
-            $.removeCookie("disclaimer_"+_id, { path: '/' });
+            $.removeCookie("disclaimer_"+_id, { path: site_base() });
            }
             console.log( $.cookie("disclaimer_"+_id))
         })
@@ -359,6 +360,9 @@ class Section_Manager {
                 properties['color']=all_data[i][color_col]
              }
 
+            // slug generated from the name (see slugify in utils.js) so the popup can link to the person's page
+            properties['slug'] = slugify(all_data[i]['Instructor'])
+
             if(all_data[i]?.feature){
                 all_data[i].feature.features[0].properties=properties
             }
@@ -384,6 +388,7 @@ class Section_Manager {
                 //
                  $("#nav_wrapper").hide();
                          run_resize()
+                open_profile_when_ready()
             }, "100");
 
        // }

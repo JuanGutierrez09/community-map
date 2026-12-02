@@ -16,6 +16,8 @@ var usp={};// the url params object to be populated
 var browser_control=false; //flag for auto selecting to prevent repeat cals
 
 $( function() {
+    // <base> makes href="#" point at the site root; keep those links in place
+    $(document).on("click", 'a[href="#"]', function(e){ e.preventDefault() })
 
     $.getJSON('i18n/en.json', function(data){
             LANG=data
@@ -70,6 +72,11 @@ function initialize_interface(){
 
 
 function setup_params(){
+    // a person's page: /people/<slug>/
+    var path_slug = person_slug_from_path()
+    if (path_slug){
+        params['p'] = path_slug
+    }
     if (window.location.search.substring(1)!="" && $.isEmptyObject(params)){
         usp = new URLSearchParams(window.location.search.substring(1).replaceAll("~", "'").replaceAll("+", " "))
 
@@ -78,6 +85,11 @@ function setup_params(){
         }
         if (usp.get('e')!=null){
             params['e'] =  rison.decode(usp.get('e'))
+        }
+
+        // older ?p=<slug> links still work
+        if (usp.get('p')!=null && !params['p']){
+            params['p'] = usp.get('p')
         }
 
         if (usp.get('l')!=null && usp.get('l')!="!()"){
@@ -210,6 +222,15 @@ function add_back_but_support(){
 
             map_manager.move_map_pos( _params['e'])
             browser_control=false
+
+            // back/forward between person URLs
+            var slug = person_slug_from_path()
+            if (slug){
+                open_profile_when_ready(slug)
+            }else{
+                map_manager.popup_close()
+                document.title = SITE_TITLE
+            }
 
     }, false);
 }
@@ -364,5 +385,29 @@ function window_resize() {
         last_params = p
     }
 
+}
+
+// Open a person's popup as soon as the sheet data and the map layer are ready,
+// checking every 200ms for up to 15s (replaces the old fixed 1s wait).
+function open_profile_when_ready(slug, tries){
+    slug = slug || params['p']
+    if (!slug) return
+    tries = tries || 0
+    var data = []
+    try { data = section_manager.get_match('section_id_0') || [] } catch(e) {}
+
+    if (data.length && layer_manager.layers.length > 0){
+        for (var i = 0; i < data.length; i++){
+            if (data[i]?.feature && slugify(data[i].Instructor) == slug){
+                filter_manager.click_item(0, data[i]._id)
+                return
+            }
+        }
+        console_log("No person on the map for", slug)
+        return
+    }
+    if (tries < 75){
+        setTimeout(function(){ open_profile_when_ready(slug, tries + 1) }, 200)
+    }
 }
 

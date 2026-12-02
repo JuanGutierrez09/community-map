@@ -411,7 +411,7 @@ class Map_Manager {
         var html=''
 
       for (var p in props){
-            if (p != '_id' && p != 'color'&& p != 'image_url'){
+            if (p != '_id' && p != 'color'&& p != 'image_url' && p != 'slug'){
                 var val = "";
                 if ($.isArray(props[p])) {
                     for (var v in props[p]){
@@ -442,6 +442,28 @@ class Map_Manager {
             }
         }
         $("#props_table").html(html)
+
+        // people: show the card from their page instead of the table (see get_person_card_html in utils.js)
+        $("#person_popup").remove()
+        $("#props_table").toggle(!props.slug)
+        if (props.slug){
+            var $this = this, num = this.result_num
+            get_person_card_html(props.slug, function(card){
+                if ($this.result_num != num || $this.features[num]?.properties !== props) return // moved on
+                if (!card){
+                    $("#props_table").show()
+                }else{
+                    // email stays out of the indexed page (spam) but is still shown in the popup
+                    var email = props.Email ? "<p class='mb-1'><a href='mailto:" + props.Email + "'>" + props.Email + "</a></p>" : ""
+                    // this can run twice for one popup (two lookups both waiting on the same page fetch), so replace, don't add
+                    $("#person_popup").remove()
+                    $("#popup_scroll").prepend("<div id='person_popup'>" + card + email + "</div>")
+                }
+            })
+        }
+
+        // each person has their own URL, /people/<slug>/ (see set_person_url in utils.js)
+        set_person_url(props.slug || null, props.Instructor)
         // update the text
         $("#popup_result_num").html(this.result_num+1)
         //update the controls
@@ -498,6 +520,12 @@ class Map_Manager {
             .openOn(this.map)
             .on("remove", function () {
                  $this.show_highlight_geo_json()
+                 // popup closed (not just replaced by another one): back to the plain map URL
+                 setTimeout(function(){
+                     if (!$this.popup || !$this.map.hasLayer($this.popup)){
+                         set_person_url(null)
+                     }
+                 }, 500)
               });
 
      }

@@ -1,0 +1,48 @@
+---
+layout: map
+---
+{% comment %}
+  A person's URL (/people/<slug>/) is the map itself, opened on that person.
+  This card is in the HTML so search engines can read it without running JavaScript.
+  Once the map loads, the JS moves it into the marker popup, and other people's popups load
+  this same card from their pages (get_person_card_html in js/utils.js).
+  Email is intentionally not shown.
+{% endcomment %}
+{% assign p = page.person %}
+<aside id="person_card" data-slug="{{ page.slug }}">
+  <button type="button" class="person_card_close" aria-label="Close" onclick="this.parentNode.style.display='none'">&times;</button>
+  <h1>{{ p["Instructor"] }}</h1>
+  {% if p["Department"] != blank %}<p class="lead">{{ p["Department"] }} · Colorado State University</p>{% endif %}
+  <dl>
+    {% if page.courses.size > 0 %}<dt>{% if page.courses.size > 1 %}Courses{% else %}Course{% endif %}</dt><dd>{{ page.courses | join: "; " }}</dd>{% endif %}
+    {% if p["Lab"] != blank %}<dt>Lab</dt><dd>{{ p["Lab"] }}</dd>{% endif %}
+  </dl>
+  {% if p["Profile Page URL"] != blank or p["Website URL"] != blank or p["Github URL"] != blank %}
+  <ul>
+    {% if p["Profile Page URL"] != blank %}<li><a href="{{ p["Profile Page URL"] }}" target="_blank">CSU profile</a></li>{% endif %}
+    {% if p["Website URL"] != blank %}<li><a href="{{ p["Website URL"] }}" target="_blank">Website</a></li>{% endif %}
+    {% if p["Github URL"] != blank %}<li><a href="{{ p["Github URL"] }}" target="_blank">GitHub</a></li>{% endif %}
+  </ul>
+  {% endif %}
+</aside>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "name": {{ p["Instructor"] | strip | jsonify }},
+  "affiliation": { "@type": "CollegeOrUniversity", "name": "Colorado State University" },
+  {% if p["Department"] != blank %}"worksFor": {
+    "@type": "Organization",
+    "name": {{ p["Department"] | strip | jsonify }},
+    "parentOrganization": { "@type": "CollegeOrUniversity", "name": "Colorado State University" }
+  },{% endif %}
+  {% assign same_as = "" | split: "" %}
+  {% assign link_cols = "Profile Page URL,Website URL,Github URL" | split: "," %}
+  {% for col in link_cols %}
+    {% assign v = p[col] | strip %}
+    {% if v != blank %}{% assign same_as = same_as | push: v %}{% endif %}
+  {% endfor %}
+  {% if same_as.size > 0 %}"sameAs": {{ same_as | jsonify }},{% endif %}
+  "url": {{ page.url | absolute_url | jsonify }}
+}
+</script>

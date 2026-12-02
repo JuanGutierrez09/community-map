@@ -19,6 +19,74 @@ var getParams = function (url) {
 	return params;
 };
 
+// URL key for a person's page, generated from their name: "José Núñez" -> "jose-nunez".
+// MUST stay identical to CommunityMap.slugify in _plugins/people_pages.rb, or
+// "View profile" links and ?p= lookups will point to pages that don't exist.
+// Renaming someone in the sheet changes their slug (and their page URL).
+function slugify(name){
+    return String(name || "")
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+}
+
+// --- Person URLs -------------------------------------------------------------
+// /community-map/people/<slug>/ is the map opened on that person (pages built by
+// _plugins/people_pages.rb). Clicking a person updates the address bar to their URL.
+var SITE_TITLE = "Coding Community Map"
+
+function site_base(){
+    return $("base").attr("href") || "/"
+}
+function person_slug_from_path(){
+    var m = window.location.pathname.match(/\/people\/([^\/]+)\/?$/)
+    return m ? decodeURIComponent(m[1]) : null
+}
+// slug = null goes back to the plain map URL
+function set_person_url(slug, name){
+    var path = slug ? site_base() + "people/" + encodeURIComponent(slug) + "/" : site_base()
+    if (path != window.location.pathname){
+        window.history.pushState(null, null, path + window.location.search)
+    }
+    document.title = slug && name ? name + " | " + SITE_TITLE : SITE_TITLE
+}
+
+// The popup for a person shows the card from their own page (/people/<slug>/), so the
+// popup and the page Google indexes always match. On a person's URL the card is already
+// in the HTML and is moved into the popup; for anyone else it's fetched once and cached.
+// callback(html) gets null if the person has no page (the popup then keeps its table).
+var person_card_cache = {}
+function get_person_card_html(slug, callback){
+    if (slug in person_card_cache){
+        return callback(person_card_cache[slug])
+    }
+    var on_page = document.getElementById("person_card")
+    if (on_page && on_page.getAttribute("data-slug") == slug){
+        person_card_cache[slug] = card_inner_html(on_page)
+        on_page.remove()
+        return callback(person_card_cache[slug])
+    }
+    $.get(site_base() + "people/" + encodeURIComponent(slug) + "/")
+        .done(function(html){
+            // DOMParser doesn't run the page's scripts (jQuery's .html() would)
+            var doc = new DOMParser().parseFromString(html, "text/html")
+            var card = doc.getElementById("person_card")
+            person_card_cache[slug] = card ? card_inner_html(card) : null
+            callback(person_card_cache[slug])
+        })
+        .fail(function(){
+            person_card_cache[slug] = null
+            callback(null)
+        })
+}
+function card_inner_html(card){
+    var copy = card.cloneNode(true)
+    $(copy).find(".person_card_close").remove()
+    return copy.innerHTML
+}
+
 //to support older browsers
 String.prototype.replaceAll = function(target, replacement) {
   return this.split(target).join(replacement);

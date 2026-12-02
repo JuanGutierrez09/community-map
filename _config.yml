@@ -1,0 +1,24 @@
+title: Coding Community Map
+description: Find people who teach and use code across Colorado State University.
+url: "https://geospatialcentroid.github.io"
+baseurl: "/community-map"
+
+plugins:
+  - jekyll-seo-tag
+  - jekyll-sitemap
+
+exclude:
+  - README.md
+  - LICENSE
+  - requirements.txt
+  - Gemfile
+  - Gemfile.lock
+  - vendor
+  - venv
+  - .vscode
+
+defaults:
+  - scope:
+      path: "plugins"
+    values:
+      sitemap: false
