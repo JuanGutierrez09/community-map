@@ -185,7 +185,7 @@
 				"title": "CartoDB_PositronNoLabels",
 				"image": "images/topo.png",
 				"attribution":"&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors &copy; <a href='https://carto.com/attributions'>CARTO</a>",
-				"url": "https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png"
+				"url": "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=cb1_5x91_1_1d89d2daa8dde4db7946a2a8"
 			},
 			"Topographic":{
 				"title": "Topographic",
